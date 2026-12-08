@@ -17,12 +17,27 @@ call conda run -n ai_feedback python -c "import uvicorn, celery, fastapi" >nul 2
 if errorlevel 1 goto :missing_python
 
 echo [2/9] Checking frontend dependencies...
-if not exist "%ROOT%frontend\node_modules\vite\bin\vite.js" (
+set "FRONTEND_DEPS_READY=0"
+set "FRONTEND_ALREADY_RUNNING=0"
+call :frontend_ready
+if not errorlevel 1 (
+  set "FRONTEND_ALREADY_RUNNING=1"
+  set "FRONTEND_DEPS_READY=1"
+)
+if exist "%ROOT%frontend\node_modules\vite\bin\vite.js" if exist "%ROOT%frontend\node_modules\.bin\vite.cmd" set "FRONTEND_DEPS_READY=1"
+if "!FRONTEND_DEPS_READY!"=="1" (
+  if "!FRONTEND_ALREADY_RUNNING!"=="1" (echo Frontend is already responding; leaving its running packages untouched.) else echo Frontend packages are already installed.
+) else (
   echo Installing frontend packages from package-lock.json...
   pushd "%ROOT%frontend"
-  call npm ci
-  if errorlevel 1 (popd & goto :npm_failed)
+  if exist "node_modules" (
+    call npm install --no-audit --no-fund
+  ) else (
+    call npm ci --no-audit --no-fund
+  )
+  set "NPM_EXIT=!errorlevel!"
   popd
+  if not "!NPM_EXIT!"=="0" goto :npm_failed
 )
 
 echo [3/9] Starting Docker Desktop if needed...
@@ -117,7 +132,7 @@ powershell -NoProfile -Command "$p=Get-CimInstance Win32_Process | Where-Object 
 exit /b %errorlevel%
 
 :frontend_ready
-powershell -NoProfile -Command "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://127.0.0.1:5173/'; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+powershell -NoProfile -Command "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://127.0.0.1:5173/'; if ($r.StatusCode -eq 200 -and $r.Content -match '/@vite/client' -and $r.Content -match 'src/main.jsx') { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
 exit /b %errorlevel%
 
 :wait_frontend
@@ -177,7 +192,9 @@ goto :fail
 echo [ERROR] Frontend did not respond at http://localhost:5173.
 goto :fail
 :npm_failed
-echo [ERROR] npm could not install frontend packages.
+echo [ERROR] npm could not install or repair frontend packages.
+echo Close any other Vite terminal using this project, then run this file again.
+echo Existing node_modules folders use npm install so npm ci cannot delete files in use.
 goto :fail
 :fail
 echo.
