@@ -5,7 +5,7 @@ An end-to-end AI, NLP, LLM, and Full-Stack Web Application that analyzes large v
 ## Live Deployment
 
 - **Frontend:** [https://review-feedback-ai-five.vercel.app](https://review-feedback-ai-five.vercel.app)
-- **Backend API (Render):** [https://reviewiq-api-loqd.onrender.com](https://reviewiq-api-loqd.onrender.com) — deployment rebuild in progress; health check: [/health](https://reviewiq-api-loqd.onrender.com/health)
+- **Backend API (Render):** [https://reviewiq-api-loqd.onrender.com](https://reviewiq-api-loqd.onrender.com) — live; `/health` returns HTTP 200; health check: [/health](https://reviewiq-api-loqd.onrender.com/health)
 - **AI engine:** Included in the Render backend service image and used by the API/worker.
 
 ---
