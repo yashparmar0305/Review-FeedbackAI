@@ -39,7 +39,7 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS
-        value: http://localhost:5173
+        value: http://localhost:5173,https://review-feedback-ai-five.vercel.app
       - key: SEED_DEFAULT_ADMIN
         value: "false"
       - key: AUTO_SEED_DEMO
