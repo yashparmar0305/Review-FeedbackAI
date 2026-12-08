@@ -8,6 +8,7 @@ email-validator>=2.2.0
 
 # Database & Auth
 sqlalchemy>=2.0.35
+psycopg[binary]>=3.2.0
 psycopg2-binary>=2.9.9
 passlib[bcrypt]>=1.7.4
 bcrypt==4.0.1
