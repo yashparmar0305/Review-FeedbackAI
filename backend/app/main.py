@@ -47,7 +47,8 @@ def seed_default_admin() -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    seed_default_admin()
+    if os.getenv("SEED_DEFAULT_ADMIN", "true").lower() == "true":
+        seed_default_admin()
     if os.getenv("AUTO_SEED_DEMO", "false").lower() == "true":
         from seed_demo import seed_demo
 

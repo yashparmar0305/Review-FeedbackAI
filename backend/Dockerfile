@@ -15,6 +15,7 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 COPY backend /app/backend
 COPY ai_engine /app/ai_engine
 COPY workers /app/workers
+COPY deploy/render_start.py /app/render_start.py
 
 ENV PYTHONPATH=/app:/app/backend
 
