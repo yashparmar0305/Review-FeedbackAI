@@ -73,10 +73,6 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-        <p className="font-semibold text-slate-700">Default Admin Credentials (local setup):</p>
-        <p className="mt-0.5">Email: <code>admin@feedbackai.com</code> | Password: <code>Admin@123</code></p>
-      </div>
 
       <p className="mt-4 text-center text-sm text-slate-600">
         New here?{" "}
