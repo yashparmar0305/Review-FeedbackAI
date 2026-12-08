@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Secrets & Env
+.env
+backend/.env
+frontend/.env
+
+# Uploads & Model Artifacts
+uploads/*
+!uploads/.gitkeep
+ai_engine/saved_models/*
+!ai_engine/saved_models/.gitkeep
+*.pt
+*.bin
+*.safetensors
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

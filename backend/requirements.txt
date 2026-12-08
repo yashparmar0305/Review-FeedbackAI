@@ -1,0 +1,38 @@
+# Web & API
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+pydantic>=2.9.0
+pydantic-settings>=2.5.0
+email-validator>=2.2.0
+
+# Database & Auth
+sqlalchemy>=2.0.35
+psycopg2-binary>=2.9.9
+passlib[bcrypt]>=1.7.4
+bcrypt==4.0.1
+python-jose[cryptography]>=3.3.0
+
+# Background Jobs
+celery>=5.4.0
+redis>=5.1.0
+
+# Data & Exports
+pandas>=2.2.2
+numpy>=1.26.4,<2.2.0
+openpyxl>=3.1.5
+xlrd>=2.0.1
+reportlab>=4.2.5
+
+# AI / ML / NLP
+transformers>=4.45.0
+sentence-transformers>=3.2.0
+scikit-learn>=1.5.2
+hdbscan>=0.8.38
+datasets>=3.0.0
+accelerate>=0.34.0
+
+# LLM Clients
+google-genai>=1.0.0
+openai>=1.50.0
+python-dotenv>=1.0.1
