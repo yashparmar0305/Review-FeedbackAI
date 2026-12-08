@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Star } from "lucide-react";
 import api from "../../services/api";
+import LoadingState from "../../components/LoadingState";
 
 export default function CustomerLiveProductPage() {
   const { id } = useParams();
@@ -26,7 +27,7 @@ export default function CustomerLiveProductPage() {
       .finally(() => setLoading(false));
   }, [id, country, pageToken]);
 
-  if (loading) return <div className="p-10 text-center text-sm text-slate-500">Loading live product details and reviews...</div>;
+  if (loading) return <LoadingState label="Loading live product details and reviews" />;
   if (error) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10">

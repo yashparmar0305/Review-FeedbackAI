@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus, BarChart2, Package, Trash2, Upload } from "lucide-react";
 import api, { API_BASE_URL } from "../../services/api";
+import LoadingState from "../../components/LoadingState";
 
 export default function CompanyDashboard() {
   const [products, setProducts] = useState([]);
@@ -174,14 +175,14 @@ export default function CompanyDashboard() {
               disabled={saving}
               className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
             >
-              {saving ? "Saving..." : "Create Product"}
+              {saving ? <span className="inline-flex items-center gap-2"><span className="loading-ring h-4 w-4" />Saving</span> : "Create Product"}
             </button>
           </div>
         </form>
       )}
 
       {loading ? (
-        <div className="mt-10 text-center text-sm text-slate-500">Loading your products...</div>
+        <LoadingState label="Loading your products" />
       ) : products.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <Package className="mx-auto h-10 w-10 text-slate-400" />

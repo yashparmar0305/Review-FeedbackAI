@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Sparkles, ThumbsDown, ThumbsUp, MinusCircle } from "lucide-react";
 import api, { API_BASE_URL } from "../../services/api";
+import LoadingState from "../../components/LoadingState";
 
 export default function CustomerProductPage() {
   const { id } = useParams();
@@ -21,9 +22,7 @@ export default function CustomerProductPage() {
       .finally(() => setLoading(false));
   }, [id, sentimentFilter]);
 
-  if (loading && !data) {
-    return <div className="p-10 text-center text-sm text-slate-500">Loading product intelligence...</div>;
-  }
+  if (loading && !data) return <LoadingState label="Loading product intelligence" />;
   if (error) {
     return <div className="p-10 text-center text-sm text-rose-600">{error}</div>;
   }

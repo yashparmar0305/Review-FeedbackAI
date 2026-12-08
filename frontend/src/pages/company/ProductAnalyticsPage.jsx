@@ -24,6 +24,7 @@ import {
   YAxis,
 } from "recharts";
 import api from "../../services/api";
+import LoadingState from "../../components/LoadingState";
 
 const TABS = [
   "All",
@@ -183,9 +184,7 @@ export default function ProductAnalyticsPage() {
     }
   };
 
-  if (loading && !analytics) {
-    return <div className="p-10 text-center text-sm text-slate-500">Loading analytics dashboard...</div>;
-  }
+  if (loading && !analytics) return <LoadingState label="Loading product analytics" />;
 
   const pieData = analytics
     ? [
@@ -227,8 +226,8 @@ export default function ProductAnalyticsPage() {
             disabled={busy || (jobStatus && jobStatus.status === "running")}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           >
-            <Play className="h-4 w-4" />
-            <span>Run AI Analysis</span>
+            {busy || jobStatus?.status === "running" ? <span className="loading-ring h-4 w-4" /> : <Play className="h-4 w-4" />}
+            <span>{busy || jobStatus?.status === "running" ? "Analysis running" : "Run AI Analysis"}</span>
           </button>
           <button
             onClick={loadAll}

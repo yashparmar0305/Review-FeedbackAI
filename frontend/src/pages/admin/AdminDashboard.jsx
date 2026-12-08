@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import api from "../../services/api";
+import LoadingState from "../../components/LoadingState";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -49,7 +50,7 @@ export default function AdminDashboard() {
   };
 
   if (loading && !stats) {
-    return <div className="p-10 text-center text-sm text-slate-500">Loading Admin Panel...</div>;
+    return <LoadingState label="Loading the admin panel" />;
   }
 
   return (

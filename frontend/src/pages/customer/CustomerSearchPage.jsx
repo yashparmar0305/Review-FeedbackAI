@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Bookmark, BookmarkCheck, GitCompare, PlusCircle, Search } from "lucide-react";
 import api, { API_BASE_URL } from "../../services/api";
 import { useAuth } from "../../hooks/useAuth";
+import LoadingState from "../../components/LoadingState";
 
 export default function CustomerSearchPage() {
   const { user } = useAuth();
@@ -101,9 +102,10 @@ export default function CustomerSearchPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 p-8 text-white shadow-sm">
-        <h1 className="text-3xl font-bold">Customer Review Intelligence</h1>
-        <p className="mt-2 max-w-2xl text-sm text-indigo-100">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-blue-600 p-5 text-white shadow-lg shadow-indigo-900/10 sm:rounded-3xl sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute -right-12 -top-24 h-64 w-64 rounded-full border-[32px] border-white/5" />
+        <h1 className="relative text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">Customer Review Intelligence</h1>
+        <p className="relative mt-2 max-w-2xl text-sm leading-6 text-indigo-100 sm:text-base">
           Search your company's catalog and live online listings for phones and laptops. Open a result
           to view product details, ratings, and available customer reviews.
         </p>
@@ -113,9 +115,9 @@ export default function CustomerSearchPage() {
             e.preventDefault();
             search();
           }}
-          className="mt-6 flex flex-wrap gap-3"
+          className="relative mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_minmax(150px,190px)_minmax(160px,190px)_100px_auto]"
         >
-          <div className="relative flex-1 min-w-[240px]">
+          <div className="relative min-w-0 sm:col-span-2 xl:col-span-1">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <input
               type="text"
@@ -130,13 +132,13 @@ export default function CustomerSearchPage() {
             placeholder="Category (optional)"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-44 rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none"
+            className="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none"
           />
           <select
             aria-label="Device type"
             value={deviceType}
             onChange={(e) => setDeviceType(e.target.value)}
-            className="rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none"
+            className="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none"
           >
             <option value="">Phones and laptops</option>
             <option value="mobile phone">Mobile phones</option>
@@ -150,13 +152,14 @@ export default function CustomerSearchPage() {
             maxLength={2}
             value={market.toUpperCase()}
             onChange={(e) => setMarket(e.target.value.toLowerCase().replace(/[^a-z]/g, ""))}
-            className="w-24 rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none"
+            className="w-full rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none"
           />
           <button
             type="submit"
-            className="rounded-xl bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:cursor-wait disabled:opacity-75"
           >
-            Search
+            {loading ? <><span className="loading-ring h-4 w-4" /> Searching</> : "Search products"}
           </button>
         </form>
       </div>
@@ -267,7 +270,7 @@ export default function CustomerSearchPage() {
             return (
               <div
                 key={p.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="card-hover flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -354,7 +357,7 @@ export default function CustomerSearchPage() {
           ) : (
             <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {liveProducts.map((p) => (
-                <article key={p.product_id} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article key={p.product_id} className="card-hover flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex gap-4">
                     {p.image_url && <img src={p.image_url} alt="" className="h-20 w-20 rounded-lg object-contain" />}
                     <div className="min-w-0">

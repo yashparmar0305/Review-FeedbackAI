@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, GitCompare } from "lucide-react";
 import api from "../../services/api";
+import LoadingState from "../../components/LoadingState";
 
 export default function CompareProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -85,7 +86,7 @@ export default function CompareProductsPage() {
       )}
 
       {loading ? (
-        <div className="mt-8 text-sm text-slate-500">Comparing products...</div>
+        <LoadingState label="Comparing selected products" />
       ) : compared.length < 2 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
           Pick at least 2 products above to view their side-by-side AI review intelligence.

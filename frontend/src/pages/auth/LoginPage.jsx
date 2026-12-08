@@ -27,7 +27,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto mt-12 max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+    <div className="mx-4 mt-8 max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:mx-auto sm:mt-12 sm:p-8">
       <h1 className="text-2xl font-bold text-slate-900">Sign in to ReviewIQ</h1>
       <p className="mt-1 text-sm text-slate-500">
         Access your Company, Customer, or Admin intelligence panel.
@@ -69,7 +69,7 @@ export default function LoginPage() {
           disabled={submitting}
           className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
         >
-          {submitting ? "Signing in..." : "Sign In"}
+          {submitting ? <span className="inline-flex items-center justify-center gap-2"><span className="loading-ring h-4 w-4" />Signing in</span> : "Sign In"}
         </button>
       </form>
 
