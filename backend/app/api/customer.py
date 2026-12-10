@@ -1,11 +1,12 @@
 from typing import List, Optional
+import math
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.auth.security import get_current_user
+from app.auth.security import get_current_user, get_optional_user
 from app.database import get_db
 from app.models.models import Product, ProductRequest, SavedProduct, User
 from app.schemas.schemas import ProductOut, ProductRequestCreate, ProductRequestOut
@@ -19,7 +20,11 @@ from app.services.live_product_service import get_live_product, search_live_prod
 router = APIRouter(prefix="/customer", tags=["Customer Intelligence"])
 
 
-def _serialize_product_out(p: Product) -> ProductOut:
+def _serialize_product_out(p: Product, preview: bool = False) -> ProductOut:
+    description = p.description
+    if preview and description:
+        preview_length = max(1, min(160, math.ceil(len(description) * 0.1)))
+        description = description[:preview_length].rstrip() + ("…" if len(description) > preview_length else "")
     return ProductOut(
         id=p.id,
         company_id=p.company_id,
@@ -27,8 +32,8 @@ def _serialize_product_out(p: Product) -> ProductOut:
         name=p.name,
         brand=p.brand,
         category=p.category,
-        description=p.description,
-        product_link=p.product_link,
+        description=description,
+        product_link=None if preview else p.product_link,
         image_url=p.image_url,
         status=p.status,
         created_at=p.created_at,
@@ -39,6 +44,7 @@ def _serialize_product_out(p: Product) -> ProductOut:
 def search_products(
     q: Optional[str] = Query(default=""),
     category: Optional[str] = Query(default=""),
+    current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     query = db.query(Product).filter(Product.status == "active")
@@ -56,7 +62,7 @@ def search_products(
         query = query.filter(Product.category.ilike(f"%{category.strip()}%"))
 
     products = query.order_by(Product.created_at.desc()).all()
-    return [_serialize_product_out(p) for p in products]
+    return [_serialize_product_out(p, preview=current_user is None) for p in products]
 
 
 @router.get("/live-products/search")
@@ -64,12 +70,19 @@ def search_live_product_catalog(
     q: str = Query(..., min_length=2, max_length=160),
     gl: Optional[str] = Query(default=None, min_length=2, max_length=2),
     hl: Optional[str] = Query(default=None, min_length=2, max_length=3),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Search a localized online catalog for mobile phones and laptops."""
     settings = get_settings()
     country = (gl or settings.GOOGLE_SHOPPING_COUNTRY).lower()
     language = (hl or settings.GOOGLE_SHOPPING_LANGUAGE).lower()
-    return search_live_products(q=q.strip(), country=country, language=language)
+    result = search_live_products(q=q.strip(), country=country, language=language)
+    if current_user is None:
+        for item in result.get("results", []):
+            description = item.get("description") or ""
+            preview_length = max(1, min(120, math.ceil(len(description) * 0.1))) if description else 0
+            item["description"] = description[:preview_length] + ("…" if len(description) > preview_length else "")
+    return result
 
 
 @router.get("/live-products/{product_id}")
@@ -78,17 +91,42 @@ def get_live_product_details(
     page_token: Optional[str] = Query(default=None, min_length=1),
     gl: Optional[str] = Query(default=None, min_length=2, max_length=2),
     hl: Optional[str] = Query(default=None, min_length=2, max_length=3),
+    current_user: Optional[User] = Depends(get_optional_user),
 ):
     """Fetch online product specifications, ratings, and review samples."""
     settings = get_settings()
     country = (gl or settings.GOOGLE_SHOPPING_COUNTRY).lower()
     language = (hl or settings.GOOGLE_SHOPPING_LANGUAGE).lower()
-    return get_live_product(product_id=product_id, country=country, language=language, page_token=page_token)
+    result = get_live_product(product_id=product_id, country=country, language=language, page_token=page_token)
+    if current_user:
+        return result
+
+    product = result.get("product") or {}
+    description = product.get("description") or ""
+    preview_length = max(1, min(160, math.ceil(len(description) * 0.1))) if description else 0
+    preview_reviews = product.get("reviews") or []
+    if preview_reviews:
+        review_text = preview_reviews[0].get("text") or ""
+        review_length = max(1, min(120, math.ceil(len(review_text) * 0.1))) if review_text else 0
+        preview_reviews = [{**preview_reviews[0], "text": review_text[:review_length] + ("…" if len(review_text) > review_length else "")}]
+    result["product"] = {
+        "title": product.get("title"),
+        "brand": product.get("brand"),
+        "description": description[:preview_length] + ("…" if len(description) > preview_length else ""),
+        "images": (product.get("images") or [])[:1],
+        "rating": product.get("rating"),
+        "review_count": product.get("review_count"),
+        "price_range": product.get("price_range"),
+        "reviews": preview_reviews,
+    }
+    result["is_preview"] = True
+    return result
 
 
 @router.get("/products/compare")
 def compare_products(
     ids: str = Query(..., description="Comma-separated product IDs (2 to 3)"),
+    _: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     try:
@@ -128,12 +166,30 @@ def get_customer_product_insights(
     keyword: Optional[str] = Query(default=""),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    current_user: Optional[User] = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     """Public customer insights keeping AI summaries strictly separate from original reviews."""
     product = db.query(Product).filter(Product.id == product_id, Product.status == "active").first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found.")
+
+    if current_user is None:
+        preview = fetch_reviews_serialized(db=db, product_id=product_id, limit=1, offset=0)
+        sample_review = None
+        if preview["items"]:
+            review_text = preview["items"][0]["original_text"]
+            preview_length = max(1, min(120, math.ceil(len(review_text) * 0.1)))
+            sample_review = {
+                "text": review_text[:preview_length] + ("…" if len(review_text) > preview_length else ""),
+                "source": preview["items"][0]["source"],
+            }
+        return {
+            "is_preview": True,
+            "product": _serialize_product_out(product, preview=True).model_dump(),
+            "review_total": preview["total"],
+            "preview_review": sample_review,
+        }
 
     analytics = build_product_analytics_payload(db, product_id)
     groups = fetch_groups_with_samples(db, product_id)
@@ -147,12 +203,17 @@ def get_customer_product_insights(
     )
 
     return {
+        "is_preview": False,
         "product": _serialize_product_out(product).model_dump(),
         "metrics": {
             "total_reviews": analytics["total_reviews"],
             "valid_reviews": analytics["valid_reviews"],
             "unique_reviews": analytics["unique_reviews"],
             "distinct_customers": analytics["distinct_customers"],
+            "positive_count": analytics["positive_count"],
+            "negative_count": analytics["negative_count"],
+            "neutral_count": analytics["neutral_count"],
+            "mixed_count": analytics["mixed_count"],
             "positive_pct": analytics["positive_pct"],
             "negative_pct": analytics["negative_pct"],
             "neutral_pct": analytics["neutral_pct"],

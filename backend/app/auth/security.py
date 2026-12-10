@@ -14,6 +14,7 @@ from app.models.models import Company, User
 settings = get_settings()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
 
 
 def hash_password(password: str) -> str:
@@ -60,6 +61,22 @@ def get_current_user(
             detail="Account is suspended. Please contact an administrator.",
         )
     return user
+
+
+def get_optional_user(
+    token: Optional[str] = Depends(optional_oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """Return a valid signed-in user, or None for a guest preview request."""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+        user_id = int(payload.get("sub", ""))
+    except (JWTError, ValueError, TypeError):
+        return None
+    user = db.query(User).filter(User.id == user_id).first()
+    return user if user and user.is_active else None
 
 
 def require_role(*roles: str):

@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = searchParams.get("next");
   const [role, setRole] = useState("customer");
   const [form, setForm] = useState({
     name: "",
@@ -24,7 +26,8 @@ export default function RegisterPage() {
     try {
       const payload = { ...form, role };
       const user = await register(payload);
-      if (user.role === "company") navigate("/company");
+      if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) navigate(returnTo);
+      else if (user.role === "company") navigate("/company");
       else navigate("/customer");
     } catch (err) {
       setError(err.response?.data?.detail || "Registration failed.");
@@ -150,7 +153,7 @@ export default function RegisterPage() {
 
       <p className="mt-4 text-center text-sm text-slate-600">
         Already have an account?{" "}
-        <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+        <Link to={returnTo ? `/login?next=${encodeURIComponent(returnTo)}` : "/login"} className="font-semibold text-indigo-600 hover:underline">
           Login
         </Link>
       </p>

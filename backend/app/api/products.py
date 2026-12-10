@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Qu
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
-from app.auth.security import get_current_company, get_current_user, require_role
+from app.auth.security import get_current_company, get_current_user, get_optional_user, require_role
 from app.config import get_settings
 from app.database import get_db
 from app.models.models import AnalysisJob, Company, Product, User
@@ -34,7 +34,11 @@ settings = get_settings()
 router = APIRouter(tags=["Company & Products"])
 
 
-def _serialize_product(product: Product) -> ProductOut:
+def _serialize_product(product: Product, preview: bool = False) -> ProductOut:
+    description = product.description
+    if preview and description:
+        preview_length = max(1, min(160, (len(description) + 9) // 10))
+        description = description[:preview_length].rstrip() + ("…" if len(description) > preview_length else "")
     return ProductOut(
         id=product.id,
         company_id=product.company_id,
@@ -42,8 +46,8 @@ def _serialize_product(product: Product) -> ProductOut:
         name=product.name,
         brand=product.brand,
         category=product.category,
-        description=product.description,
-        product_link=product.product_link,
+        description=description,
+        product_link=None if preview else product.product_link,
         image_url=product.image_url,
         status=product.status,
         created_at=product.created_at,
@@ -123,22 +127,32 @@ def upload_product_image(
 
 
 @router.get("/products", response_model=List[ProductOut])
-def list_products(db: Session = Depends(get_db)):
+def list_products(
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
     products = (
         db.query(Product)
         .filter(Product.status == "active")
         .order_by(Product.created_at.desc())
         .all()
     )
-    return [_serialize_product(p) for p in products]
+    return [_serialize_product(p, preview=current_user is None) for p in products]
 
 
 @router.get("/products/{product_id}", response_model=ProductOut)
-def get_product(product_id: int, db: Session = Depends(get_db)):
-    product = db.query(Product).filter(Product.id == product_id).first()
+def get_product(
+    product_id: int,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Product).filter(Product.id == product_id)
+    if current_user is None:
+        query = query.filter(Product.status == "active")
+    product = query.first()
     if not product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found.")
-    return _serialize_product(product)
+    return _serialize_product(product, preview=current_user is None)
 
 
 @router.put("/products/{product_id}", response_model=ProductOut)
@@ -209,6 +223,27 @@ def start_ai_analysis(
     db: Session = Depends(get_db),
 ):
     product = _get_company_product_or_404(db, product_id, current_user)
+    # Serialize analysis starts for this product so near-simultaneous requests
+    # cannot both create and dispatch separate jobs.
+    db.query(Product).filter(Product.id == product.id).with_for_update().first()
+    active_job = (
+        db.query(AnalysisJob)
+        .filter(
+            AnalysisJob.product_id == product.id,
+            AnalysisJob.status.in_(["pending", "running"]),
+        )
+        .order_by(AnalysisJob.created_at.desc())
+        .first()
+    )
+    if active_job:
+        return AnalyzeResponse(
+            job_id=active_job.job_id,
+            product_id=product.id,
+            status=active_job.status,
+            stage=active_job.stage,
+            progress=active_job.progress,
+        )
+
     job_id = str(uuid.uuid4())
     job = AnalysisJob(
         job_id=job_id,
@@ -234,6 +269,7 @@ def start_ai_analysis(
         product_id=product.id,
         status="pending",
         stage="Queued for AI processing",
+        progress=5,
     )
 
 

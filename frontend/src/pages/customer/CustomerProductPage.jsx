@@ -1,30 +1,94 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ExternalLink, Sparkles, ThumbsDown, ThumbsUp, MinusCircle } from "lucide-react";
+import { ArrowLeft, ExternalLink, LockKeyhole, Sparkles, ThumbsDown, ThumbsUp, MinusCircle } from "lucide-react";
 import api, { API_BASE_URL } from "../../services/api";
 import LoadingState from "../../components/LoadingState";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function CustomerProductPage() {
   const { id } = useParams();
+  const { user, loading: authLoading } = useAuth();
   const [data, setData] = useState(null);
-  const [sentimentFilter, setSentimentFilter] = useState("");
+  const [moreReviews, setMoreReviews] = useState({ positive: [], negative: [], neutral: [] });
   const [loading, setLoading] = useState(true);
+  const [loadingMoreCategory, setLoadingMoreCategory] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (authLoading) return;
     setLoading(true);
+    setMoreReviews({ positive: [], negative: [], neutral: [] });
     api
       .get(`/customer/products/${id}/insights`, {
-        params: sentimentFilter ? { sentiment: sentimentFilter } : {},
+        params: { limit: 150, offset: 0 },
       })
       .then((res) => setData(res.data))
       .catch((err) => setError(err.response?.data?.detail || "Failed to load product report."))
       .finally(() => setLoading(false));
-  }, [id, sentimentFilter]);
+  }, [id, authLoading, user]);
 
-  if (loading && !data) return <LoadingState label="Loading product intelligence" />;
+  const loadMoreReviews = async (sentiment) => {
+    if (!data || loadingMoreCategory) return;
+    setLoadingMoreCategory(sentiment);
+    try {
+      const loadedForSentiment = (data.original_reviews?.items || []).filter((review) => review.sentiment === sentiment).length;
+      const offset = loadedForSentiment + (moreReviews[sentiment]?.length || 0);
+      const res = await api.get(`/customer/products/${id}/insights`, {
+        params: { sentiment, limit: 50, offset },
+      });
+      setMoreReviews((current) => ({ ...current, [sentiment]: [...current[sentiment], ...(res.data.original_reviews?.items || [])] }));
+    } catch (err) {
+      setError(err.response?.data?.detail || "Could not load more reviews.");
+    } finally {
+      setLoadingMoreCategory("");
+    }
+  };
+
+  if (authLoading || (loading && !data)) return <LoadingState label="Loading product intelligence" />;
   if (error) {
     return <div className="p-10 text-center text-sm text-rose-600">{error}</div>;
+  }
+
+  if (data.is_preview) {
+    const next = `/customer/products/${id}`;
+    const previewProduct = data.product;
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+        <Link to="/customer" className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline">
+          <ArrowLeft className="h-4 w-4" /> Back to Product Search
+        </Link>
+        <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="grid gap-5 p-6 sm:grid-cols-[160px_1fr]">
+            {previewProduct.image_url && <img src={previewProduct.image_url.startsWith("http") ? previewProduct.image_url : `${API_BASE_URL}${previewProduct.image_url}`} alt={previewProduct.name} className="h-36 w-36 rounded-xl object-cover" />}
+            <div>
+              <span className="rounded bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">{previewProduct.category}</span>
+              <h1 className="mt-2 text-2xl font-bold text-slate-900">{previewProduct.name}</h1>
+              <p className="mt-1 text-sm text-slate-500">Brand: {previewProduct.brand}</p>
+              {previewProduct.description && <p className="mt-3 text-sm text-slate-700">{previewProduct.description}</p>}
+            </div>
+          </div>
+          <div className="border-t border-indigo-100 bg-indigo-50/70 p-6">
+            <div className="flex items-start gap-3">
+              <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700" />
+              <div>
+                <h2 className="font-bold text-slate-900">You’re viewing a 10% preview</h2>
+                <p className="mt-1 text-sm text-slate-600">Sign in or create a free customer account to see full product details and reviews grouped by sentiment.</p>
+              </div>
+            </div>
+            {data.preview_review && (
+              <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+                <p className="text-xs font-semibold text-slate-500">Small review preview · {data.preview_review.source}</p>
+                <p className="mt-2 text-sm text-slate-800">{data.preview_review.text}</p>
+              </div>
+            )}
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link to={`/login?next=${encodeURIComponent(next)}`} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Sign in to see full details</Link>
+              <Link to={`/register?next=${encodeURIComponent(next)}`} className="rounded-lg border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">Create free account</Link>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
   }
 
   const { product, metrics, ai_summary, common_themes, original_reviews } = data;
@@ -178,42 +242,44 @@ export default function CustomerProductPage() {
             <h2 className="text-base font-bold text-slate-900">Original Customer Reviews</h2>
             <p className="text-xs text-slate-500">Unedited customer feedback with source and date traceability.</p>
           </div>
-          <select
-            value={sentimentFilter}
-            onChange={(e) => setSentimentFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium"
-          >
-            <option value="">All Sentiments</option>
-            <option value="positive">Positive</option>
-            <option value="negative">Negative</option>
-            <option value="neutral">Neutral / Mixed</option>
-          </select>
         </div>
 
-        <div className="mt-4 space-y-3">
-          {(original_reviews?.items || []).map((rev) => (
-            <div key={rev.id} className="rounded-xl border border-slate-100 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <span>
-                  Source: <strong>{rev.source}</strong> {rev.review_date ? `· ${rev.review_date}` : ""}
-                </span>
-                {rev.sentiment && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-semibold capitalize ${
-                      rev.sentiment === "positive"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : rev.sentiment === "negative"
-                        ? "bg-rose-100 text-rose-700"
-                        : "bg-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {rev.sentiment}
-                  </span>
+        <div className="mt-5 grid items-start gap-4 lg:grid-cols-3">
+          {[
+            { key: "positive", title: "Positive", count: metrics.positive_count || 0, panel: "border-emerald-200", header: "border-emerald-100 bg-emerald-50", titleColor: "text-emerald-800", countColor: "text-emerald-700" },
+            { key: "negative", title: "Negative", count: metrics.negative_count || 0, panel: "border-rose-200", header: "border-rose-100 bg-rose-50", titleColor: "text-rose-800", countColor: "text-rose-700" },
+            { key: "neutral", title: "Neutral / Mixed", count: metrics.neutral_count || 0, panel: "border-slate-200", header: "border-slate-100 bg-slate-50", titleColor: "text-slate-800", countColor: "text-slate-700" },
+          ].map((section) => {
+            const reviewsInSection = [
+              ...(original_reviews?.items || []).filter((review) => review.sentiment === section.key),
+              ...(moreReviews[section.key] || []),
+            ];
+            return (
+              <section key={section.key} className={`overflow-hidden rounded-xl border bg-white ${section.panel}`}>
+                <div className={`flex items-center justify-between border-b px-4 py-3 ${section.header}`}>
+                  <h3 className={`font-bold ${section.titleColor}`}>{section.title}</h3>
+                  <span className={`rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold ${section.countColor}`}>{section.count}</span>
+                </div>
+                <div className="max-h-[620px] space-y-3 overflow-y-auto p-3">
+                  {reviewsInSection.length === 0 ? (
+                    <p className="rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">No reviews in this category yet.</p>
+                  ) : reviewsInSection.map((rev) => (
+                    <article key={rev.id} className="rounded-lg border border-slate-100 p-3">
+                      <div className="text-[11px] text-slate-500">{rev.source}{rev.review_date ? ` · ${rev.review_date}` : ""}{rev.is_mixed ? " · Mixed review" : ""}</div>
+                      <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-800">{rev.original_text}</p>
+                    </article>
+                  ))}
+                </div>
+                {reviewsInSection.length < section.count && (
+                  <div className="border-t border-slate-100 p-3">
+                    <button type="button" onClick={() => loadMoreReviews(section.key)} disabled={Boolean(loadingMoreCategory)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                      {loadingMoreCategory === section.key ? "Loading…" : "Load more reviews"}
+                    </button>
+                  </div>
                 )}
-              </div>
-              <p className="mt-2 text-sm text-slate-800">{rev.original_text}</p>
-            </div>
-          ))}
+              </section>
+            );
+          })}
         </div>
       </div>
     </div>

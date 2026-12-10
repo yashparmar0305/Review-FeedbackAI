@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = searchParams.get("next");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -16,7 +18,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(email, password);
-      if (user.role === "admin") navigate("/admin");
+      if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) navigate(returnTo);
+      else if (user.role === "admin") navigate("/admin");
       else if (user.role === "company") navigate("/company");
       else navigate("/customer");
     } catch (err) {
@@ -76,7 +79,7 @@ export default function LoginPage() {
 
       <p className="mt-4 text-center text-sm text-slate-600">
         New here?{" "}
-        <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+        <Link to={returnTo ? `/register?next=${encodeURIComponent(returnTo)}` : "/register"} className="font-semibold text-indigo-600 hover:underline">
           Create an account
         </Link>
       </p>

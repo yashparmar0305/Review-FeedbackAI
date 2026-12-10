@@ -93,6 +93,7 @@ class AnalyzeResponse(BaseModel):
     product_id: int
     status: str
     stage: str
+    progress: int = 5
 
 
 class JobStatusOut(BaseModel):

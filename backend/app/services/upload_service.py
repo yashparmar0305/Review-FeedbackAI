@@ -72,6 +72,31 @@ def process_review_upload(
 
     product_upload_dir = upload_dir / f"product_{product.id}"
     product_upload_dir.mkdir(parents=True, exist_ok=True)
+    # Prevent two simultaneous uploads of the same product file from passing
+    # the duplicate check before either upload is committed.
+    db.query(Product).filter(Product.id == product.id).with_for_update().first()
+    content = file.file.read()
+    if not content:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
+
+    content_hash = hashlib.sha256(content).digest()
+    previous_uploads = (
+        db.query(UploadedFile)
+        .filter(UploadedFile.product_id == product.id)
+        .all()
+    )
+    for previous_upload in previous_uploads:
+        previous_path = Path(previous_upload.file_path)
+        try:
+            if previous_path.is_file() and hashlib.sha256(previous_path.read_bytes()).digest() == content_hash:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"This exact file was already uploaded as '{previous_upload.filename}'. Choose a different file to avoid importing it twice.",
+                )
+        except OSError:
+            # A missing old upload file should not prevent a new valid upload.
+            continue
+
     saved_path = product_upload_dir / filename
     if saved_path.exists():
         stem = saved_path.stem
@@ -80,9 +105,6 @@ def process_review_upload(
             saved_path = product_upload_dir / f"{stem}_{counter}{ext}"
             counter += 1
 
-    content = file.file.read()
-    if not content:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
     saved_path.write_bytes(content)
 
     df = _read_dataframe(saved_path, ext)

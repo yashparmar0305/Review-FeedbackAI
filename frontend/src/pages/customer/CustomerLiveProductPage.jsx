@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ExternalLink, Star } from "lucide-react";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ExternalLink, LockKeyhole, Star } from "lucide-react";
 import api from "../../services/api";
 import LoadingState from "../../components/LoadingState";
 
 export default function CustomerLiveProductPage() {
   const { id } = useParams();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const country = (searchParams.get("gl") || "in").toLowerCase();
   const pageToken = searchParams.get("page_token");
   const [product, setProduct] = useState(null);
   const [source, setSource] = useState("");
+  const [isPreview, setIsPreview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -22,6 +24,7 @@ export default function CustomerLiveProductPage() {
       .then((res) => {
         setProduct(res.data.product);
         setSource(res.data.source);
+        setIsPreview(Boolean(res.data.is_preview));
       })
       .catch((err) => setError(err.response?.data?.detail || "Could not load online product details."))
       .finally(() => setLoading(false));
@@ -42,6 +45,32 @@ export default function CustomerLiveProductPage() {
   const highlights = product.highlights || [];
   const stores = product.stores || [];
   const reviews = product.reviews || [];
+
+  if (isPreview) {
+    const next = `${location.pathname}${location.search}`;
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+        <Link to="/customer" className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline"><ArrowLeft className="h-4 w-4" /> Back to Product Search</Link>
+        <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="grid gap-5 p-6 sm:grid-cols-[180px_1fr]">
+            {images[0] && <img src={images[0]} alt={product.title} className="mx-auto max-h-44 max-w-full object-contain" />}
+            <div>
+              <span className="rounded bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">Live online product</span>
+              <h1 className="mt-3 text-2xl font-bold text-slate-900">{product.title}</h1>
+              {product.brand && <p className="mt-1 text-sm text-slate-500">{product.brand}</p>}
+              {product.description && <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{product.description}</p>}
+              {(product.rating != null || product.price_range) && <p className="mt-3 text-sm text-slate-700">{product.rating != null ? `★ ${product.rating}/5` : ""}{product.price_range ? ` · ${product.price_range}` : ""}</p>}
+            </div>
+          </div>
+          <div className="border-t border-indigo-100 bg-indigo-50/70 p-6">
+            <div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-indigo-700" /><div><h2 className="font-bold text-slate-900">You’re viewing a 10% preview</h2><p className="mt-1 text-sm text-slate-600">Sign in or create a free account to unlock full specifications and available reviews.</p></div></div>
+            {reviews[0] && <p className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">Review preview: {reviews[0].text}</p>}
+            <div className="mt-5 flex flex-wrap gap-3"><Link to={`/login?next=${encodeURIComponent(next)}`} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in to see full details</Link><Link to={`/register?next=${encodeURIComponent(next)}`} className="rounded-lg border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700">Create free account</Link></div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

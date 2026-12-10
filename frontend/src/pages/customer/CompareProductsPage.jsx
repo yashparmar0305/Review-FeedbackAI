@@ -3,8 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, GitCompare } from "lucide-react";
 import api from "../../services/api";
 import LoadingState from "../../components/LoadingState";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function CompareProductsPage() {
+  const { user, loading: authLoading } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [allProducts, setAllProducts] = useState([]);
   const [selectedIds, setSelectedIds] = useState(() => {
@@ -19,10 +21,12 @@ export default function CompareProductsPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (authLoading || !user) return;
     api.get("/products").then((res) => setAllProducts(res.data)).catch(() => {});
-  }, []);
+  }, [authLoading, user]);
 
   useEffect(() => {
+    if (authLoading || !user) return;
     if (selectedIds.length < 2) {
       setCompared([]);
       return;
@@ -34,7 +38,7 @@ export default function CompareProductsPage() {
       .then((res) => setCompared(res.data.items || []))
       .catch((err) => setError(err.response?.data?.detail || "Comparison failed."))
       .finally(() => setLoading(false));
-  }, [selectedIds]);
+  }, [selectedIds, authLoading, user]);
 
   const toggleProduct = (pid) => {
     setSelectedIds((prev) => {
@@ -46,6 +50,23 @@ export default function CompareProductsPage() {
       return next;
     });
   };
+
+  if (authLoading) return <LoadingState label="Checking your account" />;
+  if (!user) {
+    const next = "/customer/compare";
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12 text-center">
+        <div className="rounded-2xl border border-indigo-100 bg-white p-8 shadow-sm">
+          <h1 className="text-2xl font-bold text-slate-900">Sign in to compare products</h1>
+          <p className="mt-2 text-sm text-slate-600">Product comparisons include full sentiment and review details. Sign in or create a free account to continue.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Link to={`/login?next=${encodeURIComponent(next)}`} className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">Sign in</Link>
+            <Link to={`/register?next=${encodeURIComponent(next)}`} className="rounded-lg border border-indigo-200 px-4 py-2.5 text-sm font-semibold text-indigo-700">Create account</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Pencil, ShieldCheck, Trash2, X } from "lucide-react";
 import api from "../../services/api";
 import LoadingState from "../../components/LoadingState";
 
@@ -10,6 +10,10 @@ export default function AdminDashboard() {
   const [requests, setRequests] = useState([]);
   const [tab, setTab] = useState("users");
   const [loading, setLoading] = useState(true);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editForm, setEditForm] = useState({ name: "", brand: "", category: "", description: "", product_link: "" });
+  const [actionError, setActionError] = useState("");
+  const [savingProduct, setSavingProduct] = useState(false);
 
   const loadAdminData = async () => {
     setLoading(true);
@@ -42,6 +46,45 @@ export default function AdminDashboard() {
     const nextStatus = p.status === "active" ? "hidden" : "active";
     await api.patch(`/admin/products/${p.id}/status`, { status: nextStatus });
     await loadAdminData();
+  };
+
+  const startProductEdit = (product) => {
+    setActionError("");
+    setEditingProduct(product);
+    setEditForm({
+      name: product.name || "",
+      brand: product.brand || "",
+      category: product.category || "",
+      description: product.description || "",
+      product_link: product.product_link || "",
+    });
+  };
+
+  const saveProduct = async (e) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    setSavingProduct(true);
+    setActionError("");
+    try {
+      await api.put(`/products/${editingProduct.id}`, editForm);
+      setEditingProduct(null);
+      await loadAdminData();
+    } catch (err) {
+      setActionError(err.response?.data?.detail || "Could not update this product.");
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const removeProduct = async (product) => {
+    if (!window.confirm(`Remove ${product.name}? This also deletes its uploaded reviews and analysis data.`)) return;
+    setActionError("");
+    try {
+      await api.delete(`/products/${product.id}`);
+      await loadAdminData();
+    } catch (err) {
+      setActionError(err.response?.data?.detail || "Could not remove this product.");
+    }
   };
 
   const updateRequestStatus = async (id, status) => {
@@ -80,6 +123,8 @@ export default function AdminDashboard() {
           ))}
         </div>
       )}
+
+      {actionError && <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{actionError}</div>}
 
       <div className="mt-8 flex gap-3 border-b border-slate-200">
         {[
@@ -178,12 +223,17 @@ export default function AdminDashboard() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <button
-                      onClick={() => toggleProductStatus(p)}
-                      className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      {p.status === "active" ? "Hide" : "Activate"}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={() => startProductEdit(p)} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                        <Pencil className="h-3.5 w-3.5" /> Edit
+                      </button>
+                      <button onClick={() => toggleProductStatus(p)} className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                        {p.status === "active" ? "Hide" : "Activate"}
+                      </button>
+                      <button onClick={() => removeProduct(p)} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -235,6 +285,34 @@ export default function AdminDashboard() {
               </div>
             ))
           )}
+        </div>
+      )}
+
+      {editingProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditingProduct(null); }}>
+          <form onSubmit={saveProduct} className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="edit-product-title">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 id="edit-product-title" className="text-lg font-bold text-slate-900">Edit product</h2>
+                <p className="mt-1 text-xs text-slate-500">Changes apply to the product listing for all users.</p>
+              </div>
+              <button type="button" onClick={() => setEditingProduct(null)} aria-label="Close edit product dialog" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {[["name", "Product name"], ["brand", "Brand"], ["category", "Category"], ["product_link", "Product link (optional)"]].map(([key, label]) => (
+                <label key={key} className="text-sm font-medium text-slate-700">{label}
+                  <input value={editForm[key]} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required={key !== "product_link"} type={key === "product_link" ? "url" : "text"} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900" />
+                </label>
+              ))}
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">Description
+                <textarea rows={4} value={editForm.description} onChange={(event) => setEditForm((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900" />
+              </label>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setEditingProduct(null)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button>
+              <button type="submit" disabled={savingProduct} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{savingProduct ? "Saving…" : "Save changes"}</button>
+            </div>
+          </form>
         </div>
       )}
     </div>

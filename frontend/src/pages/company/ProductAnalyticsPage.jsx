@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -59,6 +59,8 @@ export default function ProductAnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pollingError, setPollingError] = useState("");
+  const actionLock = useRef(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -106,33 +108,46 @@ export default function ProductAnalyticsPage() {
     loadReviews();
   }, [loadReviews]);
 
-  // Poll async AI job status
+  // Keep checking the job through brief network failures; a single failed poll
+  // should not make a running job look permanently frozen.
   useEffect(() => {
     if (!jobStatus || jobStatus.status === "completed" || jobStatus.status === "failed") {
       return;
     }
-    const timer = setInterval(async () => {
+    let cancelled = false;
+    let timer;
+    const poll = async () => {
       try {
         const res = await api.get(`/jobs/${jobStatus.job_id}`);
+        if (cancelled) return;
+        setPollingError("");
         setJobStatus(res.data);
         if (res.data.status === "completed") {
-          clearInterval(timer);
           await loadAll();
           await loadReviews();
         } else if (res.data.status === "failed") {
-          clearInterval(timer);
           setError(res.data.error_message || "AI analysis failed.");
+        } else {
+          timer = setTimeout(poll, 2000);
         }
       } catch {
-        clearInterval(timer);
+        if (!cancelled) {
+          setPollingError("Connection paused; retrying job status automatically…");
+          timer = setTimeout(poll, 5000);
+        }
       }
-    }, 1500);
-    return () => clearInterval(timer);
-  }, [jobStatus, loadAll, loadReviews]);
+    };
+    timer = setTimeout(poll, 1500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [jobStatus?.job_id, jobStatus?.status, loadAll, loadReviews]);
 
   const handleUpload = async (e) => {
     e.preventDefault();
-    if (!selectedFile) return;
+    if (!selectedFile || actionLock.current) return;
+    actionLock.current = true;
     setBusy(true);
     setError("");
     try {
@@ -148,19 +163,23 @@ export default function ProductAnalyticsPage() {
     } catch (err) {
       setError(err.response?.data?.detail || "File upload failed.");
     } finally {
+      actionLock.current = false;
       setBusy(false);
     }
   };
 
   const handleAnalyze = async () => {
+    if (actionLock.current || ["pending", "running"].includes(jobStatus?.status)) return;
+    actionLock.current = true;
     setBusy(true);
     setError("");
     try {
       const res = await api.post(`/products/${id}/analyze`);
-      setJobStatus({ ...res.data, progress: 5 });
+      setJobStatus({ ...res.data, progress: res.data.progress ?? 5 });
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to start AI analysis.");
     } finally {
+      actionLock.current = false;
       setBusy(false);
     }
   };
@@ -223,11 +242,11 @@ export default function ProductAnalyticsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={handleAnalyze}
-            disabled={busy || (jobStatus && jobStatus.status === "running")}
+            disabled={busy || ["pending", "running"].includes(jobStatus?.status)}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           >
-            {busy || jobStatus?.status === "running" ? <span className="loading-ring h-4 w-4" /> : <Play className="h-4 w-4" />}
-            <span>{busy || jobStatus?.status === "running" ? "Analysis running" : "Run AI Analysis"}</span>
+            {busy || ["pending", "running"].includes(jobStatus?.status) ? <span className="loading-ring h-4 w-4" /> : <Play className="h-4 w-4" />}
+            <span>{busy ? "Starting analysis…" : jobStatus?.status === "pending" ? "Analysis queued" : jobStatus?.status === "running" ? "Analysis running" : "Run AI Analysis"}</span>
           </button>
           <button
             onClick={loadAll}
@@ -261,6 +280,9 @@ export default function ProductAnalyticsPage() {
             />
           </div>
         </div>
+      )}
+      {pollingError && (
+        <p className="mt-2 text-sm text-amber-700" role="status">{pollingError}</p>
       )}
 
       {/* Upload CSV / Excel Box */}
