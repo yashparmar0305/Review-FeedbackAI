@@ -17,10 +17,8 @@ export default function LoginPage() {
     setError("");
     setSubmitting(true);
     try {
-      const user = await login(email, password);
+      await login(email, password);
       if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) navigate(returnTo);
-      else if (user.role === "admin") navigate("/admin");
-      else if (user.role === "company") navigate("/company");
       else navigate("/customer");
     } catch (err) {
       setError(err.response?.data?.detail || "Login failed. Check your credentials.");
@@ -33,7 +31,7 @@ export default function LoginPage() {
     <div className="mx-4 mt-8 max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:mx-auto sm:mt-12 sm:p-8">
       <h1 className="text-2xl font-bold text-slate-900">Sign in to ReviewIQ</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Access your Company, Customer, or Admin intelligence panel.
+        Sign in to explore mobile details and customer reviews.
       </p>
 
       {error && (

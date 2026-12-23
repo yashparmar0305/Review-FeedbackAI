@@ -2,16 +2,11 @@ import React, { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import LoadingState from "./components/LoadingState";
-import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./hooks/useAuth";
 
-const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
-const CompanyDashboard = lazy(() => import("./pages/company/CompanyDashboard"));
-const ProductAnalyticsPage = lazy(() => import("./pages/company/ProductAnalyticsPage"));
 const CompareProductsPage = lazy(() => import("./pages/customer/CompareProductsPage"));
-const CustomerProductPage = lazy(() => import("./pages/customer/CustomerProductPage"));
 const CustomerLiveProductPage = lazy(() => import("./pages/customer/CustomerLiveProductPage"));
 const CustomerSearchPage = lazy(() => import("./pages/customer/CustomerSearchPage"));
 
@@ -41,37 +36,10 @@ export default function App() {
 
               {/* Customer Panel */}
               <Route path="/customer" element={<CustomerSearchPage />} />
-              <Route path="/customer/products/:id" element={<CustomerProductPage />} />
               <Route path="/customer/live-products/:id" element={<CustomerLiveProductPage />} />
               <Route path="/customer/compare" element={<CompareProductsPage />} />
 
-              {/* Company Panel */}
-              <Route
-                path="/company"
-                element={
-                  <ProtectedRoute roles={["company", "admin"]}>
-                    <CompanyDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/company/products/:id"
-                element={
-                  <ProtectedRoute roles={["company", "admin"]}>
-                    <ProductAnalyticsPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Admin Panel */}
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute roles={["admin"]}>
-                    <AdminDashboard />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="*" element={<Navigate to="/customer" replace />} />
             </Routes>
             </Suspense>
           </main>

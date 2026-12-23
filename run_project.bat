@@ -57,7 +57,7 @@ echo [5/9] Starting PostgreSQL and Redis and waiting for healthy status...
 docker compose up -d postgres redis --wait
 if errorlevel 1 goto :db_failed
 
-echo [6/9] Ensuring demo accounts and products exist...
+echo [6/9] Ensuring the demo customer exists...
 call conda run -n ai_feedback python backend\seed_demo.py
 if errorlevel 1 goto :seed_failed
 
@@ -85,7 +85,7 @@ call :frontend_ready
 if errorlevel 1 (
   powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >nul 2>&1
   if not errorlevel 1 goto :frontend_port_busy
-  start "ReviewIQ Frontend" /D "%ROOT%frontend" cmd /k "npm run dev -- --host 127.0.0.1"
+  start "ReviewIQ Frontend" /D "%ROOT%frontend" cmd /k "npm run dev -- --host localhost --port 5173 --strictPort"
   call :wait_frontend
   if errorlevel 1 goto :frontend_failed
 )
@@ -132,7 +132,7 @@ powershell -NoProfile -Command "$p=Get-CimInstance Win32_Process | Where-Object 
 exit /b %errorlevel%
 
 :frontend_ready
-powershell -NoProfile -Command "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://127.0.0.1:5173/'; if ($r.StatusCode -eq 200 -and $r.Content -match '/@vite/client' -and $r.Content -match 'src/main.jsx') { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+powershell -NoProfile -Command "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://localhost:5173/'; if ($r.StatusCode -eq 200 -and $r.Content -match '/@vite/client' -and $r.Content -match 'src/main.jsx') { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
 exit /b %errorlevel%
 
 :wait_frontend
@@ -162,7 +162,7 @@ goto :fail
 :docker_missing
 echo [ERROR] Docker Desktop was not found in Program Files.
 goto :fail
-docker_timeout:
+:docker_timeout
 echo [ERROR] Docker Desktop did not become ready within two minutes.
 goto :fail
 :compose_invalid

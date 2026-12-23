@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BarChart3, LogOut, ShieldCheck, ShoppingBag, Building2, Sun, Moon, Menu, X } from "lucide-react";
+import { BarChart3, LogOut, ShoppingBag, Sun, Moon, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 
@@ -38,30 +38,11 @@ export default function Navbar({ darkMode, onToggleTheme }) {
             Compare
           </Link>
 
-          {user?.role === "company" && (
-            <Link to="/company" className="flex items-center gap-1 text-indigo-600 hover:text-indigo-700">
-              <Building2 className="h-4 w-4" />
-              <span>Company Panel</span>
-            </Link>
-          )}
-
-          {user?.role === "admin" && (
-            <>
-              <Link to="/company" className="text-slate-600 hover:text-indigo-600">
-                Company View
-              </Link>
-              <Link to="/admin" className="flex items-center gap-1 text-rose-600 hover:text-rose-700">
-                <ShieldCheck className="h-4 w-4" />
-                <span>Admin Panel</span>
-              </Link>
-            </>
-          )}
-
           {user ? (
             <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
               <div className="hidden text-right sm:block">
                 <p className="text-xs font-semibold text-slate-800">{user.name}</p>
-                <p className="text-[11px] capitalize text-slate-500">{user.role}</p>
+                
               </div>
               <button
                 onClick={handleLogout}
@@ -100,8 +81,6 @@ export default function Navbar({ darkMode, onToggleTheme }) {
       {menuOpen && <nav className="mobile-nav grid gap-1 border-t border-slate-200 px-4 py-3 text-sm font-medium lg:hidden">
         <Link onClick={() => setMenuOpen(false)} to="/customer" className="rounded-lg px-3 py-2 text-slate-700"><ShoppingBag className="mr-2 inline h-4 w-4" />Explore Products</Link>
         <Link onClick={() => setMenuOpen(false)} to="/customer/compare" className="rounded-lg px-3 py-2 text-slate-700">Compare</Link>
-        {user?.role === "company" && <Link onClick={() => setMenuOpen(false)} to="/company" className="rounded-lg px-3 py-2 text-slate-700">Company Panel</Link>}
-        {user?.role === "admin" && <><Link onClick={() => setMenuOpen(false)} to="/company" className="rounded-lg px-3 py-2 text-slate-700">Company View</Link><Link onClick={() => setMenuOpen(false)} to="/admin" className="rounded-lg px-3 py-2 text-slate-700">Admin Panel</Link></>}
         {user ? <button onClick={handleLogout} className="rounded-lg px-3 py-2 text-left text-slate-700"><LogOut className="mr-2 inline h-4 w-4" />Logout</button> : <div className="grid grid-cols-2 gap-2"><Link onClick={() => setMenuOpen(false)} to="/login" className="rounded-lg px-3 py-2 text-center text-slate-700">Login</Link><Link onClick={() => setMenuOpen(false)} to="/register" className="rounded-lg bg-indigo-600 px-3 py-2 text-center text-white">Sign Up</Link></div>}
       </nav>}
     </header>

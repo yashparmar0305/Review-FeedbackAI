@@ -8,7 +8,7 @@ from app.auth.security import (
     verify_password,
 )
 from app.database import get_db
-from app.models.models import Company, User
+from app.models.models import User
 from app.schemas.schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -36,12 +36,6 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
             detail="Email is already registered.",
         )
 
-    if payload.role == "company" and not (payload.company_name and payload.company_name.strip()):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Company name is required for company registration.",
-        )
-
     user = User(
         name=payload.name.strip(),
         email=payload.email.lower().strip(),
@@ -51,15 +45,6 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     )
     db.add(user)
     db.flush()
-
-    if payload.role == "company":
-        company = Company(
-            user_id=user.id,
-            company_name=payload.company_name.strip(),
-            industry=payload.industry.strip() if payload.industry else None,
-            website=payload.website.strip() if payload.website else None,
-        )
-        db.add(company)
 
     db.commit()
     db.refresh(user)

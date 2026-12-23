@@ -142,9 +142,9 @@ docker compose --profile full down
    - Click **Run AI Analysis** -> watch the live progress bar (`Queued` -> `Sentiment & Aspect` -> `Embeddings & Clusters` -> `Grounded LLM Summary` -> `Complete`).
    - Walk through the **Pie & Aspect Bar Charts**, the **8 tabs** (`All`, `Positive`, `Negative`, `Neutral`, `Duplicate`, `AI Grouped`, `Product Insights`, `Download Report`), and download both **CSV** and **PDF** reports.
 2. **Customer Panel (`customer@demo.com`):**
-   - Search `"Samsung"` or `"Laptop"` -> open **View AI Report**.
+   - Search `"Samsung"` or `"Pixel"` -> open **View AI Report**.
    - Show that the **AI-Generated Summary** is clearly separated from **Original Customer Reviews**.
-   - Select 2 products and click **Compare Selected** to show side-by-side comparison.
+   - Open **Compare** and search for two mobile phones to show their side-by-side comparison.
    - Submit a **Missing Product Request** (e.g., `"Pixel 10 Pro"`).
 3. **Admin Panel (`admin@feedbackai.com`):**
    - Open **Admin Panel** -> show platform stats, User/Company suspension controls, Product visibility toggle, and approve the Customer's **Product Request**.

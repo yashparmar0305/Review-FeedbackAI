@@ -1,6 +1,6 @@
 # AI-Based Customer Feedback & Review Intelligence Platform
 
-An end-to-end AI, NLP, LLM, and Full-Stack Web Application that analyzes large volumes of customer reviews to deliver actionable product intelligence for **Companies**, unbiased review reports for **Customers**, and moderation tools for **Admins**.
+An end-to-end AI, NLP, LLM, and Full-Stack Web Application for mobile phone reviews, comparisons, and feedback analysis for customers.
 
 ## Live Deployment
 
@@ -12,9 +12,7 @@ An end-to-end AI, NLP, LLM, and Full-Stack Web Application that analyzes large v
 
 ## Key Features
 
-- **Company Panel:** Register/Login, add products (with images/links), upload CSV/XLSX/XLS review files, automatic row validation & exact duplicate detection, async AI processing pipeline, Recharts sentiment & aspect analytics, 8-tab review explorer (`All`, `Positive`, `Negative`, `Neutral`, `Duplicate`, `AI Grouped`, `Product Insights`, `Download Report`), CSV & PDF report exports.
-- **Customer Panel:** Search products by name, brand, category, or URL; inspect sentiment percentages, pros/cons, separated AI summaries & verified original reviews; save favourites; compare 2–3 products side-by-side; submit missing product requests.
-- **Admin Panel:** Platform stats, user/company activation/suspension, product visibility moderation, and customer product-request approval queue.
+- **Customer experience:** Search live mobile listings, inspect reviews and sentiment, and compare two phones.
 - **Hybrid AI/ML Engine (`ai_engine/`):**
   - **Preprocessing:** Whitespace normalization while strictly preserving negation words (`not`, `never`, `no`).
   - **3-Class Sentiment & Aspect Analysis:** Transformer sentiment (`Positive`, `Negative`, `Neutral` + confidence) + clause-level Aspect Extraction (`Battery`, `Camera`, `Display`, `Performance`, `Price`, `Design`, `Charging`, `Heating`, etc.) with mixed-review detection.
@@ -36,7 +34,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
 
 *(If `GEMINI_API_KEY` is left empty, the system automatically uses the deterministic grounded fallback so the app still runs cleanly.)*
 
-For live online phone/laptop search and available product reviews, create a SerpApi account and put its key in the local `.env` file. Do not commit that key:
+For live online mobile phone search and available reviews, create a SerpApi account and put its key in the local `.env` file. Do not commit that key:
 
 ```env
 SERPAPI_API_KEY=your_serpapi_key_here

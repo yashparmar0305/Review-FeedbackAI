@@ -112,7 +112,7 @@ def build_training_csv(target_path: Path) -> Path:
         "Price is similar to other mid-range models",
         "Screen size is 6.5 inches with standard OLED panel",
         "It supports dual SIM and 5G bands",
-        "Laptop includes 16GB RAM and 512GB SSD",
+        "Phone includes 8GB RAM and 256GB storage",
         "Dimensions and port layout match the specification sheet",
         "Comes with standard 1 year manufacturer warranty",
         "Software ships with default system apps",

@@ -28,5 +28,6 @@ ai_engine/saved_models/*
 
 # Logs & OS
 *.log
+review_collection_cache.sqlite3*
 .DS_Store
 Thumbs.db

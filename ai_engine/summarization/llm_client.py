@@ -132,7 +132,7 @@ def generate_grounded_insights(
             from google import genai
 
             client = genai.Client(api_key=gemini_key)
-            model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+            model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,

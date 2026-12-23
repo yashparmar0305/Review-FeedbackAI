@@ -1,0 +1,33 @@
+.progress-panel {
+  margin-top: 1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #fff, #eef2ff);
+  box-shadow: 0 6px 16px rgba(49, 46, 129, .1), inset 0 1px 0 #fff;
+}
+.progress-heading { display: flex; align-items: center; gap: .8rem; }
+.progress-label { color: #312e81; font-weight: 700; font-size: .95rem; }
+.progress-detail { color: #64748b; font-size: .8rem; margin-top: .15rem; }
+.progress-orb {
+  width: 2rem; height: 2rem; flex-shrink: 0; border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #ddd6fe, #6366f1 40%, #3730a3 75%);
+  box-shadow: inset -3px -4px 6px #312e81, 0 5px 8px #6366f155;
+  animation: orb-breathe 1.4s ease-in-out infinite;
+}
+.progress-track {
+  height: .85rem; margin-top: 1rem; overflow: hidden; border-radius: 999px;
+  background: #dbe2f4; box-shadow: inset 0 3px 5px #64748b55, 0 1px 0 #fff;
+}
+.progress-runner {
+  height: 100%; width: 36%; border-radius: inherit;
+  background: repeating-linear-gradient(120deg, transparent 0 12px, #ffffff38 12px 20px),
+    linear-gradient(#a5b4fc, #6366f1 45%, #4338ca);
+  box-shadow: inset 0 2px 2px #ffffff88, 0 2px 5px #4338ca88;
+  animation: progress-travel 1.8s ease-in-out infinite alternate;
+}
+@keyframes progress-travel { from { transform: translateX(0); } to { transform: translateX(178%); } }
+@keyframes orb-breathe { 50% { transform: translateY(-3px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .progress-runner, .progress-orb { animation: none; }
+}

@@ -9,7 +9,7 @@ class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
     password: str = Field(..., min_length=6, max_length=128)
-    role: str = Field(default="customer", pattern="^(company|customer)$")
+    role: str = Field(default="customer", pattern="^customer$")
     company_name: Optional[str] = Field(default=None, max_length=200)
     industry: Optional[str] = Field(default=None, max_length=120)
     website: Optional[str] = Field(default=None, max_length=500)
