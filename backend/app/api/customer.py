@@ -85,7 +85,7 @@ class ReviewPageRequest(BaseModel):
 
 
 class CollectionRequest(ReviewPageRequest):
-    limit: int = Field(default=500, ge=1, le=2000)
+    limit: int = Field(default=150, ge=100, le=150)
 
 
 @router.post("/live-products/{product_id}/collection")

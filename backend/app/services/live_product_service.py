@@ -2,6 +2,9 @@
 
 import json
 import re
+import threading
+import time
+from copy import deepcopy
 from contextvars import ContextVar
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
@@ -15,6 +18,29 @@ from app.services.mobile_product_service import is_mobile_phone
 
 SERPAPI_URL = "https://serpapi.com/search.json"
 fresh_provider_request = ContextVar("fresh_provider_request", default=False)
+_response_cache = {}
+_response_cache_lock = threading.Lock()
+_SEARCH_CACHE_SECONDS = 300
+_DETAIL_CACHE_SECONDS = 900
+
+
+def _cached_response(key: tuple, ttl: int, loader):
+    now = time.monotonic()
+    with _response_cache_lock:
+        entry = _response_cache.get(key)
+        if entry and now - entry[0] < ttl:
+            return deepcopy(entry[1])
+    value = loader()
+    with _response_cache_lock:
+        _response_cache[key] = (time.monotonic(), deepcopy(value))
+        if len(_response_cache) > 512:
+            expired = [cache_key for cache_key, (created, _) in _response_cache.items()
+                       if time.monotonic() - created > _DETAIL_CACHE_SECONDS]
+            for cache_key in expired:
+                _response_cache.pop(cache_key, None)
+            while len(_response_cache) > 512:
+                _response_cache.pop(next(iter(_response_cache)))
+    return value
 
 
 def _request_provider(params: dict) -> dict:
@@ -321,6 +347,15 @@ def _same_model_reviews(title: str, country: str, language: str) -> tuple[list, 
 
 def search_live_products(q: str, country: str, language: str) -> dict:
     country = _safe_country(country)
+    normalized_query = " ".join(q.lower().split())
+    cache_key = ("search", normalized_query, country, language.lower())
+    if not fresh_provider_request.get():
+        return _cached_response(cache_key, _SEARCH_CACHE_SECONDS,
+                                lambda: _search_live_products_uncached(q, country, language))
+    return _search_live_products_uncached(q, country, language)
+
+
+def _search_live_products_uncached(q: str, country: str, language: str) -> dict:
     payload = _request_provider(
         {
             "engine": "google_shopping",
@@ -382,6 +417,15 @@ def specification_rows(value, group=""):
 
 
 def get_live_product(product_id: str, country: str, language: str, page_token: str | None = None) -> dict:
+    country = _safe_country(country)
+    cache_key = ("detail", product_id, page_token or "", country, language.lower())
+    if not fresh_provider_request.get():
+        return _cached_response(cache_key, _DETAIL_CACHE_SECONDS,
+                                lambda: _get_live_product_uncached(product_id, country, language, page_token))
+    return _get_live_product_uncached(product_id, country, language, page_token)
+
+
+def _get_live_product_uncached(product_id: str, country: str, language: str, page_token: str | None = None) -> dict:
     country = _safe_country(country)
     product_query = {"page_token": page_token} if page_token else {"product_id": product_id}
     payload = _request_provider(

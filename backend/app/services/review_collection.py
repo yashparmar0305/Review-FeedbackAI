@@ -36,8 +36,8 @@ def collection_key(product_id, country, language):
     return f"{product_id}:{country}:{language}"
 
 
-def start_collection(product_id, country, language, token, cursor, reviews, limit=500):
-    limit = max(1, min(int(limit), 2000))
+def start_collection(product_id, country, language, token, cursor, reviews, limit=150):
+    limit = max(100, min(int(limit), 150))
     key = collection_key(product_id, country, language)
     with _lock:
         existing = _jobs.get(key)

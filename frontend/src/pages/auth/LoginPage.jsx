@@ -29,7 +29,7 @@ export default function LoginPage() {
 
   return (
     <div className="mx-4 mt-8 max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:mx-auto sm:mt-12 sm:p-8">
-      <h1 className="text-2xl font-bold text-slate-900">Sign in to ReviewIQ</h1>
+      <h1 className="text-2xl font-bold text-slate-900">Login in to ReviewIQ</h1>
       <p className="mt-1 text-sm text-slate-500">
         Sign in to explore mobile details and customer reviews.
       </p>

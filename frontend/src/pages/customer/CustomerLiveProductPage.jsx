@@ -20,7 +20,7 @@ export default function CustomerLiveProductPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [collection, setCollection] = useState(null);
   const [collectionError, setCollectionError] = useState("");
-  const [collectionLimit, setCollectionLimit] = useState(500);
+  const collectionLimit = 150;
 
   useEffect(() => {
     setLoading(true);
@@ -92,7 +92,28 @@ export default function CustomerLiveProductPage() {
   const bestSupportStore = stores
     .filter((store) => Number(store.customer_service_rating ?? store.support_rating) > 0)
     .sort((a, b) => Number(b.customer_service_rating ?? b.support_rating) - Number(a.customer_service_rating ?? a.support_rating))[0];
-  const reviews = collection?.reviews || product.reviews || [];
+  const reviews = (collection?.reviews || product.reviews || []).slice(0, 150);
+  const reviewComponents = ["Operating system", "Display", "Camera", "Battery", "Charging", "Performance", "Design", "Audio", "Connectivity"];
+  const componentSentiment = (component) => {
+    const words = {
+      "Operating system": /\b(?:software|ios|android|update|interface|os)\b/i,
+      Display: /\b(?:display|screen|brightness|refresh rate)\b/i,
+      Camera: /\b(?:camera|photo|video|lens|zoom)\b/i,
+      Battery: /\b(?:battery|backup|drain|lasting)\b/i,
+      Charging: /\b(?:charg|adapter)\w*\b/i,
+      Performance: /\b(?:performance|processor|lag|fast|slow|gaming|speed)\b/i,
+      Design: /\b(?:design|build|weight|feel|quality|look)\b/i,
+      Audio: /\b(?:audio|speaker|sound|microphone)\b/i,
+      Connectivity: /\b(?:network|signal|wifi|bluetooth|5g|connection)\b/i,
+    }[component];
+    const related = reviews.filter((review) => words.test(`${review.title || ""} ${review.text || ""}`));
+    const counts = { positive: 0, negative: 0, neutral: 0 };
+    related.forEach((review) => { counts[review.sentiment || "neutral"] += 1; });
+    const total = related.length;
+    const state = !total ? "Not mentioned" : counts.positive > counts.negative ? "Mostly positive" : counts.negative > counts.positive ? "Mostly negative" : "Mixed / neutral";
+    return { total, state, counts };
+  };
+  const emojiFor = (sentiment) => sentiment === "positive" ? "😊" : sentiment === "negative" ? "😟" : "😐";
 
   const loadMoreReviews = async () => {
     if (!product.review_page_token || !product.reviews_next_page_token || loadingMore) return;
@@ -179,6 +200,19 @@ export default function CustomerLiveProductPage() {
         {!features.length && !highlights.length && <p className="mt-3 text-sm text-slate-500">Specifications were not returned.</p>}
       </section>
       <section className="mt-6">
+        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900">Feedback by mobile component</h2>
+          <p className="mt-1 text-sm text-slate-500">Sentiment is based on reviews that mention each component.</p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead><tr className="border-b text-xs uppercase text-slate-500"><th className="px-3 py-3">Component</th><th className="px-3 py-3">Feedback sentiment</th><th className="px-3 py-3">Reviews mentioning it</th><th className="px-3 py-3">Positive / Negative / Neutral</th></tr></thead>
+              <tbody>{reviewComponents.map((component) => {
+                const result = componentSentiment(component);
+                return <tr key={component} className="border-b last:border-0"><th className="px-3 py-3 font-semibold">{component}</th><td className="px-3 py-3">{result.state}</td><td className="px-3 py-3">{result.total}</td><td className="px-3 py-3">😊 {result.counts.positive} · 😟 {result.counts.negative} · 😐 {result.counts.neutral}</td></tr>;
+              })}</tbody>
+            </table>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Customer feedback</h2>
@@ -189,25 +223,19 @@ export default function CustomerLiveProductPage() {
         {collection?.status === "collecting" && <p className="mt-3 text-sm text-indigo-700">Collecting reviews · {collection.count} of up to {collection.limit}</p>}
         {collection?.status === "paused" && <p className="mt-3 text-sm text-amber-800">Collection paused. Refresh to retry.</p>}
         {collectionError && <p className="mt-3 text-sm text-amber-800">{collectionError}</p>}
-        {product.reviews_next_page_token && collectionLimit < 2000 && (
-          <button type="button" disabled={collection?.status === "collecting"} onClick={() => setCollectionLimit(2000)}
-            className="mt-3 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700">
-            Collect up to 2,000 reviews
-          </button>
-        )}
         {product.review_listing && <p className="mt-3 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900">Reviews are from another listing of the same model: {product.review_listing}. Storage or colour may differ.</p>}
         {!reviews.length && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">No review text is currently available for this listing. Try refreshing or selecting another listing of the same model.</p>}
         <div className="mt-4 grid gap-4 lg:grid-cols-3">{groups.map((group) => {
           const items = reviews.filter((review) => review.sentiment === group.key);
           return <div key={group.key} className="rounded-2xl border bg-white p-4 shadow-sm">
             <h3 className={`rounded-lg px-3 py-2 font-bold ${group.color}`}>{group.label} ({items.length})</h3>
-            {items.length ? items.map((review, index) => <article key={index} className="mt-3 rounded-xl bg-slate-50 p-3">
-              <p className="text-xs font-semibold text-slate-600">{review.tone}{review.rating != null ? ` · ★ ${review.rating}/5` : ""}</p>
+            {items.length ? <div className="mt-2 max-h-[34rem] space-y-3 overflow-y-auto overscroll-contain pr-2">{items.map((review, index) => <article key={index} className="rounded-xl bg-slate-50 p-3">
+              <p className="text-xs font-semibold text-slate-600">{emojiFor(review.sentiment)} {review.tone}{review.rating != null ? ` · ★ ${review.rating}/5` : ""}</p>
               {review.title && <h4 className="mt-1 font-semibold">{review.title}</h4>}
-              <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{review.text}</p>
+              <div tabIndex={0} aria-label="Scrollable review text" className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">{review.text}</div>
               <p className="mt-2 text-xs text-slate-500">{review.author || "Anonymous"} {review.source ? `· ${review.source}` : ""} {review.date || ""}</p>
               {review.url && <a href={review.url} target="_blank" rel="noreferrer" className="text-xs text-indigo-600">Original review</a>}
-            </article>) : <p className="mt-3 text-sm text-slate-500">No samples in this group.</p>}
+            </article>)}</div> : <p className="mt-3 text-sm text-slate-500">No samples in this group.</p>}
           </div>;
         })}</div>
         {!collection && product.reviews_next_page_token && product.review_page_token && (
@@ -226,7 +254,7 @@ export default function CustomerLiveProductPage() {
           </div>
         ))}
       </section>
-      <RetailerFeedback title={product.title} country={country} />
+      {/* <RetailerFeedback title={product.title} country={country} /> */}
       <section className="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
         <h2 className="text-lg font-bold text-indigo-950">AI-Generated Summary</h2>
         <p className="mt-3 text-sm text-slate-700">{summary?.overall_summary || "A summary is unavailable because no review text was returned."}</p>

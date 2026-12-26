@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, GitCompare } from "lucide-react";
+import { ArrowLeft, GitCompare, Sparkles } from "lucide-react";
 import LoadingState from "../../components/LoadingState";
 import LiveProductComparison from "../../components/LiveProductComparison";
 import { useAuth } from "../../hooks/useAuth";
@@ -27,11 +27,11 @@ export default function CompareProductsPage() {
       <Link to="/customer" className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline">
         <ArrowLeft className="h-4 w-4" /> Back to Search
       </Link>
-      <div className="mt-4 flex items-center gap-2">
-        <GitCompare className="h-6 w-6 text-indigo-600" />
-        <h1 className="text-2xl font-bold text-slate-900">Side-by-Side Product Comparison</h1>
-      </div>
-      <p className="mt-1 text-sm text-slate-600">Search for two phones and compare their available details and offers.</p>
+      <section className="mt-5 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-800 p-6 text-white shadow-xl shadow-indigo-900/10 sm:p-9">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-indigo-100"><Sparkles className="h-3.5 w-3.5" /> Side-by-side phone guide</span>
+        <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Find the differences that matter.</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-indigo-100 sm:text-base">Compare two exact phone models, explore their specifications and customer feedback, and check seller prices when you’re ready.</p>
+      </section>
       <LiveProductComparison />
     </div>
   );
